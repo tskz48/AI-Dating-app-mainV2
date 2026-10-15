@@ -39,6 +39,7 @@ backend/Models/maya-gpt2/model.safetensors
 backend/Models/maya-gpt2/checkpoint-*/
 backend/Models/mayaV2-gpt2/model.safetensors
 backend/Models/mayaV2-gpt2/checkpoint-*/
+backend/TransformerModel1v2.py
 
 # --- Environment and config ---
 .env

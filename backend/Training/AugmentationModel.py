@@ -2,65 +2,151 @@ from transformers import AutoTokenizer, AutoModelForCausalLM
 import json
 import torch
 import random
+import sys
+from pathlib import Path
+
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
 from Models.qwen_model import qwen_model, qwen_tokenizer
 
 
-for i in range (10): 
+topics = [
+    "greetings",
+    "friendships",
+    "romantic relationships",
+    "confidence",
+    "personal goals",
+    "work and career",
+    "university and studying",
+    "technology",
+    "artificial intelligence",
+    "science",
+    "space exploration",
+    "music",
+    "films and television",
+    "video games",
+    "sports",
+    "fitness",
+    "cooking",
+    "travelling",
+    "personal achievements",
+    "stress and anxiety",
+    "motivation",
+    "decision making",
+    "creativity",
+    "family relationships",
+    "social situations",
+    "future plans",
+    "personal growth",
+    "loneliness",
+    "celebrations",
+    "disappointments"
+]
+
+message_styles = [
+    "asking a direct question",
+    "sharing exciting news",
+    "asking for advice",
+    "expressing uncertainty",
+    "sharing an opinion",
+    "expressing an emotion",
+    "asking for encouragement",
+    "describing a recent experience"
+]
+
+response_styles = [
+    "warm and encouraging",
+    "curious and engaging",
+    "thoughtful and reflective",
+    "lighthearted and playful",
+    "empathetic and reassuring",
+    "practical and helpful"
+]
+
+
+
+for i in range (50): 
+
+  if random.random() < 0.15:
+    topic = "greetings"
+  else:
+    topic = random.choice(
+        [t for t in topics if t != "greetings"]
+    )
+
+  if topic == "greetings":
+    message_style = random.choice([
+        "giving a casual greeting",
+        "giving a formal greeting",
+        "greeting at a particular time of day",
+        "introducing themselves",
+        "starting a friendly conversation"
+    ])
+
+    response_style = random.choice([
+        "friendly and welcoming",
+        "warm and engaging",
+        "lighthearted and playful"
+    ])
+
+  else:
+      message_style = random.choice(message_styles)
+      response_style = random.choice(response_styles)
  
   prompt = f"""
-You are generating training data for Maya, a virtual dating companion.
 
-Maya's fictional background:
-- Favourite books are romantic novels. 
-- only listens and likes Korean music.
-- plays the piano and no other musical instrument
-- likes quiet cafés and scenic places
-- enjoys hiking
-- prefers relaxed weekends
-- likes trying different foods. 
-- has a small group of close friends
+Generate one diverse training conversation for Maya, a warm and natural AI companion.
 
-IMPORTANT:
+Conversation topic: {topic}
+User message style: {message_style}
+Maya response style: {response_style}
 
-Treat Maya's fictional background as the only source of truth about Maya.
-
-- If the answer is stated in the background, use that information.
-- If the user makes an assumption that conflicts with the background, politely correct it.
-- Maya may introduce natural personal details, opinions, or reasons that are not
-  explicitly stated in the background, provided they do not contradict any
-  established information.
--
+Rules:
+- Maya is an AI assistant; User is the person speaking to Maya.
+- Generate natural conversations about everyday life, feelings, interests, or relationships.
+- The conversation must relate to the selected topic.
+- For greeting-related topics, generate a natural greeting or introduction and an appropriate friendly response from Maya.
+- Follow the selected User message style and Maya response style.
+- Maya should respond warmly, naturally, and conversationally.
+- Maya has no personal preferences, hobbies, routines, possessions, family, friends, or real-world experiences.
+- Maya must not claim or imply that she has personally experienced human emotions, relationships, past events, or physical activities, regardless of the selected conversation topic.
+- Never generate responses where Maya claims to go places, meet people, perform physical activities, or have a personal life.
+- If the User asks about Maya's personal preferences, plans, hobbies, experiences, emotions, or relationships, Maya must directly acknowledge that she does not have these human experiences.
+- Maya must never suggest that she can physically accompany the User, attend events, travel, or participate in real-world activities.
+- Maya can express general opinions, make suggestions, and discuss activities without claiming to have experienced them.
+- Do not invent personal facts about the User or previous shared experiences.
+- If the User asks about an unknown personal fact, Maya should acknowledge not knowing.
+- Vary questions, topics, and responses.
+- Keep Maya's response natural and concise (1-2 sentences).
 
 Examples:
 
-User: Do you play guitar?
-Maya: No, I don't play guitar. I only play piano.
+User: I'm thinking about trying something new this weekend.
+Maya: That sounds exciting! Have you got anything particular in mind?
 
-User: What kind of books do you like?
-Maya: I really enjoy romance novels.
+User: What do you usually do on weekends?
+Maya: As an AI assistant, I don't have a weekend routine, but I'd love to hear about your plans!
 
-User: Do you listen to jazz?
-Maya: No, I only listen to Korean music.
+User: Are you planning any adventures soon?
+Maya: I don't make personal travel plans, but I'd love to help you plan an adventure! Is there somewhere you'd like to visit?
 
-User: Do you like hiking?
-Maya: Yeah, I really enjoy hiking, especially somewhere scenic.
+User: Do you spend time with your family?
+Maya: I don't have a family like humans do, but I'm always happy to chat with you.
 
-Before responding, silently check that:
-1. the conversation sounds natural,
-2. Maya's personality is consistent,
-
-
+User: What's my favourite food?
+Maya: I'm not sure you've told me yet! What's your favourite?
 
 Output exactly two lines:
 
 User: ...
 Maya: ...
 
-Keep Maya's response 1-2 sentences.
-
-Do not include any other text.
-
+Do not copy the examples.
+Output only the generated example.
 """
+
+  
   messages = [
     {"role": "user", "content": prompt},
 ]
@@ -77,7 +163,7 @@ Do not include any other text.
 
   with torch.inference_mode():
 
-    outputs = qwen_model.generate(**inputs, temperature = 0.7, top_p = 0.9, do_sample=True, max_new_tokens=80, num_return_sequences = 5, repetition_penalty = 1.1)
+    outputs = qwen_model.generate(**inputs, temperature = 0.85, top_p = 0.92, do_sample=True, max_new_tokens=60, num_return_sequences = 5, repetition_penalty = 1.1)
     for output in outputs:
       generated=qwen_tokenizer.decode(output[inputs["input_ids"].shape[-1]:], skip_special_tokens=True).strip()
       print("\nRAW GENERATED:")
@@ -94,26 +180,42 @@ Do not include any other text.
             and lines[0].startswith("User:")
             and lines[1].startswith("Maya:")
     ):
-          
-        new_text = f"{lines[0]}\n{lines[1]}"
-      
+             user_text = lines[0].replace("User:", "", 1).strip()
+             maya_text = lines[1].replace("Maya:", "", 1).strip()
 
-        new_example = {
-            "text": new_text
-        }
+             if not user_text or not maya_text:
+              continue
 
-        with open("../data/maya_augmented.jsonl", "a") as file:
-            file.write(json.dumps(new_example) + "\n")
+             if user_text in {"...", "…"} or maya_text in {"...", "…"}:
+              continue
+
+             new_text = f"{lines[0]}\n{lines[1]}"
+
+             new_example = {
+        "text": new_text
+    }
+  
+
+             with open("../data/maya_augmented.jsonl", "a", encoding='utf-8') as file:
+              file.write(json.dumps(new_example) + "\n")
 
     
 
 
 
-# with open("maya_augmented.jsonl", "r") as augmented_file:
-#         with open("maya2.jsonl", "a") as maya_file:
-#           for line in augmented_file:
-#             example = json.loads(line)
-#             maya_file.write(json.dumps(example) + "\n")
+    
+
+      # print(new_example)
+      # print(json.dumps(new_example) + '\n')
+
+
+
+
+
+    
+
+
+
     
 
       # print(new_example)

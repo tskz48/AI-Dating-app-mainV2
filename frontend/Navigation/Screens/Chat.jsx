@@ -1,8 +1,8 @@
 import axios from 'axios';
 import { useEffect, useState, useRef } from 'react';
-import { View, Text, TextInput, Keyboard, TouchableWithoutFeedback, StyleSheet, FlatList, KeyboardAvoidingView, Pressable, Platform  } from 'react-native';
+import { View, Text, TextInput, Keyboard, TouchableWithoutFeedback, StyleSheet, FlatList, Pressable, Platform  } from 'react-native';
 import {LinearGradient} from 'expo-linear-gradient'
-
+import { KeyboardAvoidingView} from 'react-native-keyboard-controller';
 export default function Chat(){
 
   const [messages, SetMessages] = useState([]);
@@ -15,20 +15,6 @@ export default function Chat(){
       flatListRef.current?.scrollToEnd({ animated: true });
     }, 100);
   }, [messages]);
-
-  useEffect(() => {
-  const keyboardListener = Keyboard.addListener(
-    'keyboardDidShow',
-    () => {
-      flatListRef.current?.scrollToEnd({ animated: true });
-    }
-  );
-
-  return () => {
-    keyboardListener.remove();
-  };
-}, []);
-
 
    const getMayaResponse = async () => {
 
@@ -54,8 +40,7 @@ export default function Chat(){
       try {
   const response = await axios.post('http://192.168.1.133:8000/maya',
   
-  {message:UserInput,
-   history: messages
+  {message:UserInput
   }
    
 
@@ -111,14 +96,16 @@ export default function Chat(){
 
 
 return (
+
+  <LinearGradient style={styles.GradientStyle} colors={['#0f0c29', '#302b63', '#24243e']} >
   <KeyboardAvoidingView
     style= {styles.container}
-    behavior={Platform.OS === 'ios' ? "padding": undefined}
-    keyboardVerticalOffset= {0}
+    behavior="translate-with-padding"
+    automaticOffset={true}
     >
   
   
-    <LinearGradient style={styles.GradientStyle} colors={['#0f0c29', '#302b63', '#24243e']} >
+    
     <FlatList
     ref = {flatListRef}
     style = {{ flex: 1, width: '100%'}}
@@ -131,6 +118,7 @@ return (
  
     />
     <View style ={styles.inputContainer}>
+      
     <TextInput style = {styles.input} placeholder= 'Type your message here' value={UserInput} onChangeText={SetUserInput} placeholderTextColor = "black" onSubmitEditing = {getMayaResponse} onBlur = {() => {if (!UserInput.trim()) {SetUserInput('')};}} />
     <Pressable style = {styles.sendButton} onPress = {getMayaResponse}>
 
@@ -138,13 +126,9 @@ return (
     </Pressable>
     </View>
 
-  </LinearGradient>
+  
   </KeyboardAvoidingView>
-
-
-
-
-
+  </LinearGradient>
 
 );
 
@@ -171,10 +155,8 @@ companionText: {
   },
 
 
-
  container: {
-    flex: 1,
-    backgroundColor: '#efeae2'
+    flex: 1
   },
 
   messageList: {

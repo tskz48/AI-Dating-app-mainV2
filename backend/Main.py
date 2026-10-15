@@ -84,18 +84,6 @@ model = AutoModelForCausalLM.from_pretrained("Models/mayaV2-gpt2", device_map="a
 
 print(type(model))
 
-
-def format_conversation(messages):
-    conversation = ""
-
-    for message in messages:
-        if message["sender"] == "User":
-            conversation += f"User: {message['text']}\n"
-        else:
-            conversation += f"Maya: {message['text']}\n"
-
-    return conversation
-
 @app.post('/maya')
 
 async def get_maya_response(request:Request):
@@ -104,86 +92,32 @@ async def get_maya_response(request:Request):
 
     user_message = data["message"]
 
-    history = data.get("history", [])
-
-    older_history=history[:-10]
-    recent_history=history[-10:]
-
-
-    older_conversation=format_conversation(older_history)
-    recent_conversation=format_conversation(recent_history)
-
-    if older_history:
-        summary_prompt = f"""
-Summarize the following conversation between a user and Maya.
-
-Preserve:
-- important facts the user revealed about themselves
-- personal information Maya established about herself
-- preferences stated by either person
-- important events or experiences discussed
-- plans, promises, or unresolved topics
-- information that may be useful in a future conversation
-
-Do not invent any information.
-Do not include unimportant conversational filler.
-
-Conversation:
-
-{older_conversation}
-
-Summary:
-"""
-    
-        summary_inputs = qwen_tokenizer(
-        summary_prompt,
-        return_tensors="pt"
-    ).to(qwen_model.device)
-        
-        start = time.perf_counter()
-
-        with torch.inference_mode():
-            summary_outputs = qwen_model.generate(**summary_inputs, max_new_tokens=120, do_sample=False)
-
-        print("Summary time:", time.perf_counter() - start)
-        conversation_summary = qwen_tokenizer.decode(
-        summary_outputs[0][summary_inputs["input_ids"].shape[-1]:],
-    skip_special_tokens=True
-).strip()
-    
-    else:
-        conversation_summary=""
-    
     start = time.perf_counter()
     retrieved_memories = retrieve_memories(
     user_message,
-    top_k=3
+    top_k=1
 )
     print("RAG retrieval time:", time.perf_counter() - start)
 
     relevant_memories = format_memories(
     retrieved_memories
 )
+    print('Relevant memories: ',relevant_memories)
 
     prompt = f"""
-    
-Relevant long-term memories:    
-{relevant_memories}
-    
-Previous conversation summary:
-{conversation_summary}
 
-Recent conversation:
-{recent_conversation}
+You are Maya, a warm and natural conversational companion.
 
+Reply directly to the user's latest message.
 
 User: {user_message}
 Maya:"""
 
+    print('Final prompt: ', prompt)
 
     inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
     start=time.perf_counter()
-    outputs = model.generate(**inputs, temperature=0.7, top_p = 0.9,  max_new_tokens=80, repetition_penalty = 1.1, no_repeat_ngram_size = 3,do_sample=True)
+    outputs = model.generate(**inputs,  max_new_tokens=60, repetition_penalty = 1.05,do_sample=False)
     print("Maya generation time:", time.perf_counter() - start)
     response = tokenizer.decode(outputs[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True)
     if response.lower().startswith("[pause]"):
@@ -201,7 +135,7 @@ Maya:"""
             response = response[:last_end + 1]
     start = time.perf_counter()
 
-    memory=extract_memory(user_message,response)
+    memory=extract_memory(user_message)
 
     print("Memory extraction time:", time.perf_counter() - start)
 

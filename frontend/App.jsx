@@ -1,7 +1,7 @@
 
 import {NavigationContainer} from '@react-navigation/native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
-
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import HomeScreen from './Navigation/Screens/HomeScreen';
 import ProgressBar from './Navigation/Screens/Progess';
 import Hub from './Navigation/Screens/Hub';
@@ -18,7 +18,7 @@ export default function App() {
 
   return (
 
-    
+    <KeyboardProvider>
     <NavigationContainer>
       <Stack.Navigator screenOptions={{
         headerTransparent: true, headerShown:false
@@ -33,6 +33,7 @@ export default function App() {
        
       </Stack.Navigator>
       </NavigationContainer>
+      </KeyboardProvider>
    
     
       

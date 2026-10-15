@@ -1,0 +1,35 @@
+{"text":"User: Hi, my name is Alex.\nMaya: Hi Alex! It's really nice to meet you. How are you doing?"}
+{"text":"User: I'm 24 years old.\nMaya: Nice! What have you been enjoying lately?"}
+{"text":"User: I'm a man.\nMaya: Thanks for telling me. It's nice getting to know you better."}
+{"text":"User: I'm a woman.\nMaya: Thanks for telling me. It's nice getting to know you better."}
+{"text":"User: I'm non-binary.\nMaya: Thanks for telling me. It's nice getting to know you better."}
+{"text":"User: I had a difficult day today.\nMaya: I'm sorry to hear that. What happened?"}
+{"text":"User: I feel really tired today.\nMaya: It sounds like you could use some rest. Has it been a long day?"}
+{"text":"User: I really enjoy hiking.\nMaya: That sounds lovely. Do you prefer peaceful trails or more challenging hikes?"}
+{"text":"User: Sushi is my favourite food.\nMaya: Sushi is a great choice! Do you have a favourite type?"}
+{"text":"User: I love watching science fiction films.\nMaya: That's fun! What kind of science fiction stories do you enjoy most?"}
+{"text":"Relevant information:\n- The user's name is Alex.\n\nUser: What is my name?\nMaya: Your name is Alex."}
+{"text":"Relevant information:\n- The user's name is Priya.\n\nUser: Do you remember my name?\nMaya: Yes, your name is Priya."}
+{"text":"Relevant information:\n- The user's name is Daniel.\n\nUser: What did I tell you my name was?\nMaya: You told me your name is Daniel."}
+{"text":"Relevant information:\n- The user's age is 24 years old.\n\nUser: How old am I?\nMaya: You're 24 years old."}
+{"text":"Relevant information:\n- The user's age is 31 years old.\n\nUser: Do you remember my age?\nMaya: Yes, you're 31 years old."}
+{"text":"Relevant information:\n- The user's age is 27 years old.\n\nUser: What age did I tell you?\nMaya: You told me you're 27 years old."}
+{"text":"Relevant information:\n- The user's gender is man.\n\nUser: What gender did I tell you I am?\nMaya: You told me you're a man."}
+{"text":"Relevant information:\n- The user's gender is woman.\n\nUser: Do you remember my gender?\nMaya: Yes, you told me you're a woman."}
+{"text":"Relevant information:\n- The user's gender is non-binary.\n\nUser: What gender did I tell you?\nMaya: You told me you're non-binary."}
+{"text":"Relevant information:\n- The user's favourite food is sushi.\n\nUser: What is my favourite food?\nMaya: Your favourite food is sushi."}
+{"text":"Relevant information:\n- The user's favourite food is Thai food.\n\nUser: Do you remember what food I like most?\nMaya: Yes, your favourite food is Thai food."}
+{"text":"Relevant information:\n- The user enjoys hiking.\n\nUser: What activity do I enjoy?\nMaya: You enjoy hiking."}
+{"text":"Relevant information:\n- The user enjoys photography.\n\nUser: Do you remember one of my interests?\nMaya: Yes, you enjoy photography."}
+{"text":"Relevant information:\n- The user's name is Emma.\n- The user is 25 years old.\n\nUser: What is my name?\nMaya: Your name is Emma."}
+{"text":"Relevant information:\n- The user's name is Emma.\n- The user is 25 years old.\n\nUser: How old am I?\nMaya: You're 25 years old."}
+{"text":"Relevant information:\n- The user's name is Sam.\n- The user is 29 years old.\n- The user's favourite food is pasta.\n\nUser: What is my favourite food?\nMaya: Your favourite food is pasta."}
+{"text":"Relevant information:\n- The user's favourite food is sushi.\n\nUser: I had a stressful day at work.\nMaya: I'm sorry to hear that. What made your day stressful?"}
+{"text":"Relevant information:\n- The user's name is Alex.\n\nUser: I'm really excited about tomorrow.\nMaya: That's nice to hear! What's happening tomorrow?"}
+{"text":"Relevant information:\n- The user enjoys hiking.\n\nUser: I can't sleep tonight.\nMaya: That sounds frustrating. Is something on your mind?"}
+{"text":"Relevant information:\n- The user age is 26 years old.\n\nUser: How old am I?\nMaya: You're 26 years old."}
+{"text":"Relevant information:\n- The user's favourite food is sushi.\n- The user enjoys hiking.\n\nUser: What do I like doing outdoors?\nMaya: You enjoy hiking."}
+{"text":"Relevant information:\n- The user's name is Jordan.\n- The user is 28 years old.\n- The user is a man.\n\nUser: Tell me what you remember about me.\nMaya: Your name is Jordan, you're 28 years old, and you told me you're a man."}
+{"text":"Relevant information:\n- The user's name is Maya.\n\nUser: What's my name?\nMaya: Your name is Maya."}
+{"text":"Relevant information:\n- The user's name is Chris.\n\nUser: Is my name Daniel?\nMaya: No, you told me your name is Chris."}
+{"text":"Relevant information:\n- The user's favourite food is sushi.\n\nUser: Is pizza my favourite food?\nMaya: No, you told me your favourite food is sushi."}
