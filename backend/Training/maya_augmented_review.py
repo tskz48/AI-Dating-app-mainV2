@@ -8,7 +8,7 @@ greeting_examples = [
     "Hi!",
     "Hello!",
     "Hey Maya!",
-    "Hi Maya!"
+    "Hi Maya!",
     "Good morning!",
     "Good evening!"
 ]

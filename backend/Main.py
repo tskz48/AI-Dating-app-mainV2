@@ -3,12 +3,15 @@ import os
 from transformers import AutoTokenizer, AutoModelForCausalLM
 from huggingface_hub import login
 import torch
-from fastapi import FastAPI, HTTPException, Response, Request, UploadFile, File, Form, Query
-from fastapi.responses import JSONResponse
+from fastapi import FastAPI, HTTPException, Response, Body, Request, UploadFile, File, Form, Query
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 import mysql.connector
 import time
+from peft import PeftModel
 from dotenv import load_dotenv
+from Models.image_model import generate_anime_image
+from io import BytesIO
 
 device =  "mps" if torch.backends.mps.is_available() else "cpu"
 
@@ -80,9 +83,24 @@ app.add_middleware(
 )
 
 tokenizer = AutoTokenizer.from_pretrained("Models/mayaV2-gpt2")
-model = AutoModelForCausalLM.from_pretrained("Models/mayaV2-gpt2", device_map="auto")
+base_model = AutoModelForCausalLM.from_pretrained("Models/mayaV2-gpt2", device_map="auto")
 
-print(type(model))
+print(type(base_model))
+
+adapter_path = "Models/emotion_prompts/angry"
+
+model = PeftModel.from_pretrained(
+    base_model,
+    adapter_path,
+    is_trainable=False
+)
+
+
+model.eval()
+
+print("Loaded model:", type(model))
+print("Active adapter:", model.active_adapter)
+
 
 @app.post('/maya')
 
@@ -106,7 +124,7 @@ async def get_maya_response(request:Request):
 
     prompt = f"""
 
-You are Maya, a warm and natural conversational companion.
+You are Maya, a natural conversational companion.
 
 Reply directly to the user's latest message.
 
@@ -117,7 +135,8 @@ Maya:"""
 
     inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
     start=time.perf_counter()
-    outputs = model.generate(**inputs,  max_new_tokens=60, repetition_penalty = 1.05,do_sample=False)
+    with torch.inference_mode():
+        outputs = model.generate(**inputs,  max_new_tokens=60, repetition_penalty = 1.05,do_sample=False)
     print("Maya generation time:", time.perf_counter() - start)
     response = tokenizer.decode(outputs[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True)
     if response.lower().startswith("[pause]"):
@@ -153,6 +172,17 @@ Maya:"""
 
 
 
+@app.post("/generate-image")
+def generate_image(request: Request,
+    prompt: str = Body(..., embed=True, min_length=3, max_length=300)):
+
+    image = generate_anime_image(prompt)
+
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    buffer.seek(0)
+
+    return StreamingResponse(buffer, media_type="image/png")
 
 
 

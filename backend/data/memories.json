@@ -98,5 +98,15 @@
     "text": "How can I make friends?",
     "subject": "user",
     "type": "fact"
+  },
+  {
+    "text": "The user reasons why they always make things so complicated.",
+    "subject": "user",
+    "type": "fact"
+  },
+  {
+    "text": "The user is stupid.",
+    "subject": "user",
+    "type": "fact"
   }
 ]
