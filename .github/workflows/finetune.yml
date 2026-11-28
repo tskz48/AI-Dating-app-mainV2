@@ -1,0 +1,42 @@
+name: Automated Maya Fine-Tuning and Deployment
+
+on:
+  repository_dispatch:
+    types: [new_training_data]
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: maya-finetuning
+  cancel-in-progress: false
+
+jobs:
+  fine-tune:
+    runs-on: [self-hosted, macOS, ARM64]
+
+    timeout-minutes: 360
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Fine-tune Maya adapter
+        run: |
+          python finetune.py
+
+      - name: Promote approved adapter
+        run: |
+          python promote_adapter.py
+
+      - name: Deploy updated Maya model
+        run: |
+          python deploy.py
+
+          

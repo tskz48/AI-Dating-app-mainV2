@@ -3,40 +3,40 @@ import numpy as np
 import json
 import torch
 from pathlib import Path
-from Models.memory_model import memory_model, memory_tokenizer
+from mlx_lm import generate
+from mlx_lm.sample_utils import make_sampler
+from Models.qwen_model import qwen_model, qwen_tokenizer
 
 embedding_model = SentenceTransformer("all-MiniLM-L6-v2")
 
 MEMORY_FILE = Path(__file__).resolve().parent / "data" / "memories.json"
 
 def extract_memory(user_message):
-  memory_prompt = f"""
-Extract information about the User that is worth remembering
-for future conversations.
+  memory_prompt =  f"""
+Extract useful personal information explicitly stated by the User.
 
 Rules:
-- Extract memories exclusively about the User, never Maya.
-- Only extract facts explicitly stated by the User.
-- Do not infer, guess, expand, or invent information.
-- Ignore information about Maya or other people.
-- Store useful information such as names, preferences, interests,
-  and established personal facts.
-- Write memories in third person, beginning with "The user" or "The user's".
+- Extract only specific, confirmed facts, preferences, or interests about the User.
+- Never infer, guess, or invent personal information.
+- Do not extract information solely from questions.
+- Do not extract vague or trivial statements such as "The user has a name".
+- If a message contains both a question and an explicit personal fact,
+  extract only the confirmed fact.
+- If no useful personal information is provided, return NONE.
+- Extract at most one memory.
+- Write the memory in third person, starting with "The user" or "The user's".
+- Classify the memory as preference, interest, or fact.
 - The subject must always be "user".
-
-Classify each memory using exactly one type:
-- preference
-- interest
-- fact
+- Return only valid JSON or NONE.
 
 Examples:
 
-User: My favourite food is sushi.
+User: My name is Alex.
 Memory:
 {{
-    "text": "The user's favourite food is sushi.",
+    "text": "The user's name is Alex.",
     "subject": "user",
-    "type": "preference"
+    "type": "fact"
 }}
 
 User: I enjoy hiking.
@@ -47,17 +47,23 @@ Memory:
     "type": "interest"
 }}
 
-User: Do you enjoy hiking?
+User: What is my name?
 Memory:
 NONE
 
-If no useful User information is explicitly stated, respond NONE.
+User: How old am I?
+Memory:
+NONE
 
-Otherwise, return valid JSON only.
-Do not include markdown or explanations.
+User: I'm 24 years old. Do you remember that?
+Memory:
+{{
+    "text": "The user is 24 years old.",
+    "subject": "user",
+    "type": "fact"
+}}
 
 User: {user_message}
-
 Memory:
 """
 
@@ -68,26 +74,25 @@ Memory:
           }
       ]
 
-  inputs = memory_tokenizer.apply_chat_template(
-          messages,
-          add_generation_prompt=True,
-          tokenize=True,
-          return_dict=True,
-          return_tensors="pt"
-      ).to(memory_model.device)
 
-  with torch.inference_mode():
+  formatted_prompt = qwen_tokenizer.apply_chat_template(
+    messages,
+    tokenize=False,
+    add_generation_prompt=True
+)
 
-          outputs = memory_model.generate(
-              **inputs,
-              do_sample=False,
-              max_new_tokens=80
-          )
+  memory_text = generate(
+    qwen_model,
+    qwen_tokenizer,
+    prompt=formatted_prompt,
+    max_tokens=80,
+    sampler=make_sampler(temp=0.0),
+    verbose=False
+).strip()
 
-  memory_text = memory_tokenizer.decode(
-          outputs[0][inputs["input_ids"].shape[-1]:],
-          skip_special_tokens=True
-      ).strip()
+  print("RAW MEMORY EXTRACTION:", repr(memory_text))
+
+
 
   if memory_text.upper() == "NONE":
       return None
@@ -103,6 +108,8 @@ Memory:
 
   if memory_text.endswith("```"):
         memory_text = memory_text[:-3]
+
+  
 
   memory_text = memory_text.strip()
   
@@ -127,6 +134,9 @@ Memory:
 
   if not memory.get("text"):
         return None
+
+  if not memory.get("text").startswith(("The user ", "The user's ")):
+    return None
 
 
   return memory
@@ -176,6 +186,17 @@ def store_memory(memory):
 def retrieve_memories(query, top_k=3):
 
     memories = load_memories()
+
+    memories = [
+    memory for memory in memories
+    if isinstance(memory, dict)
+    and memory.get("subject") == "user"
+    and isinstance(memory.get("text"), str)
+    and memory["text"].strip().startswith(
+        ("The user ", "The user's ")
+    )
+    and "?" not in memory["text"]
+]
 
     if not memories:
         return []

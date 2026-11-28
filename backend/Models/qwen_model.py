@@ -1,18 +1,23 @@
+from mlx_lm import load, generate
+from pathlib import Path
 
-from transformers import AutoTokenizer, AutoModelForCausalLM
+QWEN_MODEL_NAME = "mlx-community/Qwen2.5-1.5B-Instruct-4bit"
 
-
-
-QWEN_MODEL_NAME = "Qwen/Qwen2.5-1.5B-Instruct"
-
-qwen_tokenizer = AutoTokenizer.from_pretrained(QWEN_MODEL_NAME)
-
-qwen_model = AutoModelForCausalLM.from_pretrained(
-    QWEN_MODEL_NAME,
-    device_map="auto"
+ADAPTER_PATH = (
+    Path(__file__).resolve().parent.parent
+    / "adapters"
+    / "maya_emotions"
 )
 
-qwen_model.eval()
+# Original Qwen model for RAG
+qwen_model, qwen_tokenizer = load(QWEN_MODEL_NAME)
 
+# Fine-tuned Qwen model for conversational responses
+maya_model, maya_tokenizer = load(
+    QWEN_MODEL_NAME,
+    adapter_path=str(ADAPTER_PATH)
+)
 
-print("Qwen device:", next(qwen_model.parameters()).device)
+print("Original Qwen model loaded for RAG.")
+print("Fine-tuned Qwen model loaded for Maya's conversations.")
+

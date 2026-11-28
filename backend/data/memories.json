@@ -1,93 +1,28 @@
 [
   {
-    "text": "Hello",
+    "text": "The user's name is Rohith.",
     "subject": "user",
     "type": "fact"
   },
   {
-    "text": "The user will be moving house soon.",
+    "text": "The user is 24 years old.",
     "subject": "user",
     "type": "fact"
   },
   {
-    "text": "The user knows how to improve their social interactions.",
+    "text": "The user has a name.",
     "subject": "user",
     "type": "fact"
   },
   {
-    "text": "The user believes in fitness.",
+    "text": "The user is currently 24 years old.",
+    "subject": "user",
+    "type": "fact"
+  },
+  {
+    "text": "The user likes doing yoga.",
     "subject": "user",
     "type": "interest"
-  },
-  {
-    "text": "The user loves playing chess.",
-    "subject": "user",
-    "type": "interest"
-  },
-  {
-    "text": "The user doesn't find chess relaxing.",
-    "subject": "user",
-    "type": "fact"
-  },
-  {
-    "text": "The user likes you.",
-    "subject": "user",
-    "type": "interest"
-  },
-  {
-    "text": "Are you an AI?",
-    "subject": "user",
-    "type": "fact"
-  },
-  {
-    "text": "The user likes spending time with friends.",
-    "subject": "user",
-    "type": "interest"
-  },
-  {
-    "text": "The user will go skydiving soon.",
-    "subject": "user",
-    "type": "fact"
-  },
-  {
-    "text": "The user knows about pathology through various sources including medical textbooks, scientific articles, and discussions on online forums.",
-    "subject": "user",
-    "type": "fact"
-  },
-  {
-    "text": "The user likes to play chess.",
-    "subject": "user",
-    "type": "interest"
-  },
-  {
-    "text": "The user can practice being more aware of their surroundings and avoid areas where they might feel scared.",
-    "subject": "user",
-    "type": "fact"
-  },
-  {
-    "text": "The user can try to engage in activities that require social interaction, like joining clubs or groups, participating in online forums, or volunteering for community projects.",
-    "subject": "user",
-    "type": "fact"
-  },
-  {
-    "text": "The user can feel empathy.",
-    "subject": "user",
-    "type": "interest"
-  },
-  {
-    "text": "The user likes skydiving.",
-    "subject": "user",
-    "type": "interest"
-  },
-  {
-    "text": "The user agrees that social media is dangerous.",
-    "subject": "user",
-    "type": "fact"
-  },
-  {
-    "text": "The user has recently started a fitness routine.",
-    "subject": "user",
-    "type": "fact"
   },
   {
     "text": "The user likes playing chess.",
@@ -95,17 +30,22 @@
     "type": "interest"
   },
   {
-    "text": "How can I make friends?",
+    "text": "The user likes exercising.",
     "subject": "user",
-    "type": "fact"
+    "type": "interest"
   },
   {
-    "text": "The user reasons why they always make things so complicated.",
+    "text": "The user likes running as a form of exercise.",
     "subject": "user",
-    "type": "fact"
+    "type": "interest"
   },
   {
-    "text": "The user is stupid.",
+    "text": "The user likes machine learning.",
+    "subject": "user",
+    "type": "interest"
+  },
+  {
+    "text": "The user lives in Maidstone.",
     "subject": "user",
     "type": "fact"
   }

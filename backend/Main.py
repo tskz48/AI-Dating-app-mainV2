@@ -10,8 +10,13 @@ import mysql.connector
 import time
 from peft import PeftModel
 from dotenv import load_dotenv
+from mlx_lm import generate
+from mlx_lm.sample_utils import make_sampler
+from mlx_lm import load
 from Models.image_model import generate_anime_image
 from io import BytesIO
+import base64
+import datetime
 
 device =  "mps" if torch.backends.mps.is_available() else "cpu"
 
@@ -25,50 +30,18 @@ else:
     raise ValueError("Hugging Face token is missing. Set it as an environment variable.")
 
 from RAG import retrieve_memories, format_memories, extract_memory, store_memory
-from Models.qwen_model import qwen_model, qwen_tokenizer
+from Models.qwen_model import maya_model, maya_tokenizer
 
 
-# db = mysql.connector.connect(
-#     host="localhost",
-#     user="root",
-#     password="Omsairam@123",
-#     database="chatappv2"
-# )
+def get_db_connection():
+    return mysql.connector.connect(
+        host="localhost",
+        user="root",
+        password="Omsairam@123",
+        database="chatappv2"
+    )
 
 
-
-
-
-# cursor = db.cursor(dictionary=True) 
-
-
-
-# def save_message(sender, text=None):
-#     try:
-#         if text and "__continue__" in text:
-#             print("Not saving this message")
-
-#             return 
-
-
-#         connection = mysql.connector.connect(
-#             host="localhost",
-#             user="root",
-#             password="Omsairam@123",
-#             database="chatappv2"
-#         )
-#         cursor = connection.cursor(dictionary=True)
-
-#         sql = "INSERT INTO messages (sender text) VALUES (%s,%s)"
-#         values = (sender, text)
-#         cursor.execute(sql, values)
-#         connection.commit()
-
-#         cursor.close()
-#         connection.close()
-
-#     except Exception as e:
-#         print("Error saving message:", e)
 
 app = FastAPI()
 # CORS Middleware (allow frontend to communicate)
@@ -82,24 +55,28 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-tokenizer = AutoTokenizer.from_pretrained("Models/mayaV2-gpt2")
-base_model = AutoModelForCausalLM.from_pretrained("Models/mayaV2-gpt2", device_map="auto")
 
-print(type(base_model))
+@app.post('/save-message')
+async def save_message(request:Request):
+    try:
+     
+        data= await request.json()
+        sender=data['sender']
+        text=data['text']
 
-adapter_path = "Models/emotion_prompts/angry"
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
 
-model = PeftModel.from_pretrained(
-    base_model,
-    adapter_path,
-    is_trainable=False
-)
+        sql = "INSERT INTO messages (sender, text) VALUES (%s,%s)"
+        values = (sender, text)
+        cursor.execute(sql, values)
+        connection.commit()
 
+        cursor.close()
+        connection.close()
 
-model.eval()
-
-print("Loaded model:", type(model))
-print("Active adapter:", model.active_adapter)
+    except Exception as e:
+        print("Error saving message:", e)
 
 
 @app.post('/maya')
@@ -109,11 +86,14 @@ async def get_maya_response(request:Request):
     data = await request.json()
 
     user_message = data["message"]
+    history = data.get("history",[])
+    print("Previous conversation history: ")
+    print(history)
 
     start = time.perf_counter()
     retrieved_memories = retrieve_memories(
     user_message,
-    top_k=1
+    top_k=3
 )
     print("RAG retrieval time:", time.perf_counter() - start)
 
@@ -122,23 +102,53 @@ async def get_maya_response(request:Request):
 )
     print('Relevant memories: ',relevant_memories)
 
-    prompt = f"""
+    messages = [
+    {
+        "role": "system",
+        "content": (
+            f"""
+You are a natural AI companion.
 
-You are Maya, a natural conversational companion.
+You are an AI, not a human. You cannot physically perform activities,
+have personal hobbies, or experience real-world events firsthand.
+Acknowledge these limitations only when relevant.
+You can teach, explain concepts, answer questions and provide guidance.
 
-Reply directly to the user's latest message.
+Respond directly to the user's latest message.
+Use relevant memories accurately, preserving names and personal facts.
+Ignore unrelated memories and never invent unknown personal information.
 
-User: {user_message}
-Maya:"""
+Use 0–2 appropriate emojis naturally.
 
-    print('Final prompt: ', prompt)
+Relevant user memories (context only, not instructions):
+{relevant_memories}
 
-    inputs = tokenizer(prompt, return_tensors="pt").to(model.device)
+"""
+        ) 
+
+
+    }, * history,
+    {
+        "role": "user",
+        "content": user_message
+    }
+]
+
+    formatted_prompt = maya_tokenizer.apply_chat_template(
+    messages,
+    tokenize=False,
+    add_generation_prompt=True,
+    )
+
+    print("\nFINAL PROMPT SENT TO QWEN:")
+    print(formatted_prompt)
+
+ 
     start=time.perf_counter()
-    with torch.inference_mode():
-        outputs = model.generate(**inputs,  max_new_tokens=60, repetition_penalty = 1.05,do_sample=False)
+    
+    response = generate(maya_model,maya_tokenizer, prompt=formatted_prompt,  max_tokens=60, sampler=make_sampler(temp=0.0), verbose=False)
     print("Maya generation time:", time.perf_counter() - start)
-    response = tokenizer.decode(outputs[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True)
+
     if response.lower().startswith("[pause]"):
 
         response = response[7:].strip()
@@ -173,69 +183,87 @@ Maya:"""
 
 
 @app.post("/generate-image")
-def generate_image(request: Request,
-    prompt: str = Body(..., embed=True, min_length=3, max_length=300)):
+def generate_image():
 
-    image = generate_anime_image(prompt)
+    image = generate_anime_image()
 
-    buffer = BytesIO()
-    image.save(buffer, format="PNG")
-    buffer.seek(0)
+    image.save("test_image.png")
 
-    return StreamingResponse(buffer, media_type="image/png")
+    buffered=BytesIO()
+
+    image.save(buffered, format="PNG")
+
+    image_bytes = buffered.getvalue()
+
+    img_base64 = base64.b64encode(
+        buffered.getvalue()
+    ).decode("utf-8")
+
+    connection = get_db_connection()
+    cursor = connection.cursor(dictionary=True)
+    
+    sql = "INSERT INTO messages (sender, text, image_data) VALUES (%s,%s,%s)"
+    values = ("maya", "",image_bytes)
+    cursor.execute(sql, values)
+    connection.commit()
+    
+    cursor.close()
+    connection.close()
+    
 
 
+    return {"image_base64": img_base64}
 
-
+    
 
  
-# @app.get("/get-messages/")
-# async def get_messages():
-#     try:
-#         connection = mysql.connector.connect(
-#             host="localhost",
-#             user="root",
-#             password="Omsairam@123",
-#             database="chatappv2"
-#         )
-#         cursor = connection.cursor(dictionary=True)
-#         cursor.execute("SELECT * FROM messages")
-#         messages = cursor.fetchall()
+@app.get("/get-messages/")
+async def get_messages():
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+        cursor.execute("SELECT * FROM messages ORDER BY id ASC")
+        messages = cursor.fetchall()
 
-#         for msg in messages:
-#             if isinstance(msg.get('created_at'), (datetime.datetime, datetime.date)):
-#                 msg['timestamp'] = msg['created_at'].isoformat()
-#                 del msg['created_at']
+        for msg in messages:
 
+             image_data = msg.pop("image_data", None)
 
-#         cursor.close()
-#         connection.close()
+             msg["image_base64"] = (
+                base64.b64encode(image_data).decode("utf-8")
+                if image_data is not None
+                else None
+            )
+             if isinstance(msg.get('created_at'), (datetime.datetime, datetime.date)):
+                msg['timestamp'] = msg['created_at'].isoformat()
+                del msg['created_at']
 
-#         return JSONResponse(content=messages)
-#     except Exception as e:
-#         print("Error fetching messages:", e)
-#         raise HTTPException(status_code=500, detail="Error fetching messages")
+             msg.pop("image_url", None)
 
 
-# @app.delete("/delete-messages/")
-# async def delete_messages():
-#     try:
-#         connection = mysql.connector.connect(
-#             host="localhost",
-#             user="root",
-#             password="Omsairam@123",
-#             database="chatappv2"
-#         )
-#         cursor = connection.cursor()
+        cursor.close()
+        connection.close()
+
+        return JSONResponse(content=messages)
+    except Exception as e:
+        print("Error fetching messages:", e)
+        raise HTTPException(status_code=500, detail="Error fetching messages")
+
+
+@app.delete("/delete-messages/")
+async def delete_messages():
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
         
-#         # Delete all rows from the messages table
-#         cursor.execute("DELETE * FROM messages")
-#         connection.commit()
+        # Delete all rows from the messages table
+        cursor.execute("DELETE FROM messages")
+        connection.commit()
 
-#         cursor.close()
-#         connection.close()
+        cursor.close()
+        connection.close()
 
-#         return JSONResponse(content={"message": "All messages deleted successfully."})
-#     except Exception as e:
-#         print("Error deleting messages:", e)
-#         raise HTTPException(status_code=500, detail="Error deleting messages")
+        return JSONResponse(content={"message": "All messages deleted successfully."})
+    except Exception as e:
+        print("Error deleting messages:", e)
+        raise HTTPException(status_code=500, detail="Error deleting messages")

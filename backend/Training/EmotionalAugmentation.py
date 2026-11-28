@@ -212,19 +212,24 @@ Maya: ...
              if user_text in {"...", "…"} or maya_text in {"...", "…"}:
               continue
 
-             new_text = f"{lines[0]}\n{lines[1]}"
-
              new_example = {
-
-               "emotion": emotion,
-        "text": new_text
-    }
+    "messages": [
+        {
+            "role": "user",
+            "content": user_text
+        },
+        {
+            "role": "assistant",
+            "content": maya_text
+        }
+    ]
+}
              buffer.append(new_example)
 
              if len(buffer) >= BATCH_SIZE:
   
 
-              with open("../data/maya_emotions.jsonl", "a", encoding='utf-8') as file:
-               file.writelines(json.dumps(example) + "\n" for example in buffer)
+              with open("../data/maya_emotions_qwen.jsonl", "a", encoding='utf-8') as file:
+               file.writelines(json.dumps(example,ensure_ascii=False) + "\n" for example in buffer)
 
               buffer.clear()
