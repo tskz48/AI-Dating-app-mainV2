@@ -23,6 +23,7 @@ device =  "mps" if torch.backends.mps.is_available() else "cpu"
 load_dotenv()
 
 hf_token = os.getenv("HF_TOKEN")  # Load from environment variable
+MY_SQL_PASSWORD=os.getenv("MY_SQL_PASSWORD")
 
 if hf_token:
     login(token=hf_token)
@@ -37,7 +38,7 @@ def get_db_connection():
     return mysql.connector.connect(
         host="localhost",
         user="root",
-        password="Omsairam@123",
+        password=MY_SQL_PASSWORD,
         database="chatappv2"
     )
 
