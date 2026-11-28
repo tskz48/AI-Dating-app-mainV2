@@ -44,7 +44,7 @@ USE chatappv2;
 CREATE TABLE IF NOT EXISTS messages (
     id INT AUTO_INCREMENT PRIMARY KEY,
     sender VARCHAR(50) NOT NULL,
-    text TEXT NULL,
+    text TEXT NOT NULL,
     image_data LONGBLOB NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
